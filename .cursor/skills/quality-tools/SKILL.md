@@ -1,6 +1,6 @@
 ---
 name: quality-tools
-description: Runs and applies Python quality checks (isort, ruff format, ruff lint, mypy). Use when checking code quality, fixing lint issues, or when the user asks about quality tools, formatting, or type checking.
+description: Runs and applies Python quality checks (isort, ruff format, ruff lint, mypy, pytest). Use when checking code quality, fixing lint issues, running tests, or when the user asks about quality tools, formatting, type checking, or tests.
 ---
 
 # Quality Tools
@@ -15,6 +15,7 @@ The project uses automated quality tools. All tools are installed via `uv` (see 
 | ruff format | Code formatting |
 | ruff check | Linting |
 | mypy | Type checking |
+| pytest | Unit tests |
 
 ## Makefile Commands
 
@@ -26,6 +27,7 @@ make isort          # Import order only
 make ruff-format    # Format check only
 make ruff-lint      # Lint check only
 make mypy           # Type check only
+make pytest         # Run tests only
 ```
 
 **Fix mode** (modifies files):

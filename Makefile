@@ -1,7 +1,7 @@
-.PHONY: check fix isort ruff-format ruff-lint mypy
+.PHONY: check fix isort ruff-format ruff-lint mypy pytest
 
 # Run all checks (no modifications)
-check: isort ruff-format ruff-lint mypy
+check: isort ruff-format ruff-lint mypy pytest
 
 # Run all fixes (modifies files)
 fix: isort-fix ruff-format-fix ruff-fix
@@ -19,6 +19,9 @@ ruff-lint:
 
 mypy:
 	uv run mypy src
+
+pytest:
+	uv run pytest
 
 # Individual fixes
 isort-fix:
