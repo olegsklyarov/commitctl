@@ -112,7 +112,7 @@ def run_repl(service: CommitmentService | None = None) -> None:
 
         try:
             args = arg_parser.parse_args(parts)
-            exit_code = dispatch(args, service=svc)
+            exit_code = dispatch(args, service=svc, in_repl=True)
             if exit_code != 0:
                 pass  # Error already printed
         except SystemExit:

@@ -97,7 +97,12 @@ def cmd_expire(service: CommitmentService | None = None) -> int:
     return 0
 
 
-def dispatch(args: object, service: CommitmentService | None = None) -> int:
+def dispatch(
+    args: object,
+    service: CommitmentService | None = None,
+    *,
+    in_repl: bool = False,
+) -> int:
     """Dispatch parsed args to command handler. Returns exit code."""
     cmd = getattr(args, "command", None)
     if cmd == "take":
@@ -113,6 +118,9 @@ def dispatch(args: object, service: CommitmentService | None = None) -> int:
     if cmd == "expire":
         return cmd_expire(service)
     if cmd == "repl":
+        if in_repl:
+            print("Already in REPL mode.", file=sys.stderr)
+            return 1
         from commitctl.repl import run_repl
 
         run_repl(service)
