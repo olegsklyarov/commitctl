@@ -8,10 +8,13 @@ packages = ["src/commitctl"]
 [project]
 name = "commitctl"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local CLI for tracking work commitments and early overload detection"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
+
+[project.scripts]
+commitctl = "commitctl.main:main"
 
 [dependency-groups]
 dev = [
