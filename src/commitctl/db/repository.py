@@ -127,3 +127,62 @@ def list_for_today(conn: sqlite3.Connection, date_str: str) -> list[Commitment]:
         (f"{prefix}%", Status.PLANNED.value, Status.STARTED.value),
     ).fetchall()
     return [_row_to_commitment(row) for row in rows]
+
+
+def list_done_for_date(conn: sqlite3.Connection, date_str: str) -> list[Commitment]:
+    """List commitments done with deadline on date (YYYY-MM-DD)."""
+    prefix = date_str
+    rows = conn.execute(
+        """SELECT * FROM commitments
+         WHERE deadline LIKE ? AND status = ?
+         ORDER BY completed_at""",
+        (f"{prefix}%", Status.DONE.value),
+    ).fetchall()
+    return [_row_to_commitment(row) for row in rows]
+
+
+def count_starts_before(conn: sqlite3.Connection, before: datetime) -> int:
+    """Count commitments started on same day before given datetime (first-of-day)."""
+    row = conn.execute(
+        """SELECT COUNT(*) FROM commitments
+         WHERE started_at IS NOT NULL
+         AND date(started_at) = date(?)
+         AND started_at < ?""",
+        (before.isoformat(), before.isoformat()),
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def insert_xp_event(
+    conn: sqlite3.Connection,
+    *,
+    commitment_id: int | None,
+    event_type: str,
+    xp: int,
+    created_at: datetime,
+) -> None:
+    """Record XP award."""
+    conn.execute(
+        """INSERT INTO xp_events (commitment_id, event_type, xp, created_at)
+         VALUES (?, ?, ?, ?)""",
+        (commitment_id, event_type, xp, created_at.isoformat()),
+    )
+    conn.commit()
+
+
+def get_total_xp(conn: sqlite3.Connection) -> int:
+    """Sum all XP from xp_events."""
+    row = conn.execute("SELECT COALESCE(SUM(xp), 0) FROM xp_events").fetchone()
+    return int(row[0]) if row else 0
+
+
+def has_daily_bonus_for_date(conn: sqlite3.Connection, date_str: str) -> bool:
+    """Check if daily_bonus XP was already awarded for date."""
+    row = conn.execute(
+        """SELECT 1 FROM xp_events
+         WHERE event_type = 'daily_bonus'
+         AND date(created_at) = ?
+         LIMIT 1""",
+        (date_str,),
+    ).fetchone()
+    return row is not None

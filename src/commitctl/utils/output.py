@@ -27,9 +27,15 @@ def format_today(
     started_count: int,
     remaining_hours: float,
     risk_level: str,
+    xp: int | None = None,
 ) -> str:
     """Format daily state summary."""
-    return f"""Commitments: {commitments_count}
-Started: {started_count}
-Remaining hours: {remaining_hours}
-Risk level: {risk_level}"""
+    lines = [
+        f"Commitments: {commitments_count}",
+        f"Started: {started_count}",
+        f"Remaining hours: {remaining_hours}",
+        f"Risk level: {risk_level}",
+    ]
+    if xp is not None:
+        lines.append(f"XP: {xp}")
+    return "\n".join(lines)

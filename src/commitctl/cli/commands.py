@@ -74,16 +74,19 @@ def cmd_list(service: CommitmentService | None = None) -> int:
 def cmd_today(service: CommitmentService | None = None) -> int:
     """Handle 'today' command. Returns exit code."""
     svc = service or _get_service()
+    svc.maybe_award_daily_bonus()
     today_items = svc.list_today()
     remaining = remaining_hours(today_items)
     risk = calculate_daily_risk(remaining)
     started_count = sum(1 for c in today_items if c.status == Status.STARTED)
+    total_xp = svc.get_total_xp()
     print(
         format_today(
             commitments_count=len(today_items),
             started_count=started_count,
             remaining_hours=remaining,
             risk_level=risk,
+            xp=total_xp,
         )
     )
     return 0

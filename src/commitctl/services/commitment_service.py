@@ -5,10 +5,15 @@ from datetime import datetime
 from pathlib import Path
 
 from commitctl.db import (
+    count_starts_before,
     get_by_id,
     get_connection,
+    get_total_xp,
+    has_daily_bonus_for_date,
     insert_commitment,
+    insert_xp_event,
     list_active,
+    list_done_for_date,
     list_for_today,
     list_overdue_planned_or_started,
     update_status,
@@ -16,6 +21,12 @@ from commitctl.db import (
 from commitctl.domain.enums import CommitmentType, Status
 from commitctl.domain.models import Commitment
 from commitctl.services.lifecycle import validate_completion, validate_start
+from commitctl.services.xp_engine import (
+    calculate_accuracy,
+    calculate_done_xp,
+    calculate_start_xp,
+    should_award_daily_bonus,
+)
 from commitctl.utils.time import now, parse_deadline
 
 
@@ -68,16 +79,26 @@ class CommitmentService:
 
     def start(self, commitment_id: int) -> Commitment:
         """Start work on commitment."""
+        started_at = now()
         with self._conn() as conn:
             c = get_by_id(conn, commitment_id)
             if c is None:
                 raise ValueError(f"Commitment {commitment_id} not found")
             validate_start(c)
+            is_first = count_starts_before(conn, started_at) == 0
+            xp = calculate_start_xp(c, started_at, is_first)
             update_status(
                 conn,
                 commitment_id,
                 Status.STARTED,
-                started_at=now(),
+                started_at=started_at,
+            )
+            insert_xp_event(
+                conn,
+                commitment_id=commitment_id,
+                event_type="start",
+                xp=xp,
+                created_at=started_at,
             )
             c = get_by_id(conn, commitment_id)
             assert c is not None
@@ -85,6 +106,7 @@ class CommitmentService:
 
     def done(self, commitment_id: int) -> Commitment:
         """Complete commitment."""
+        completed_at = now()
         with self._conn() as conn:
             c = get_by_id(conn, commitment_id)
             if c is None:
@@ -94,10 +116,19 @@ class CommitmentService:
                 conn,
                 commitment_id,
                 Status.DONE,
-                completed_at=now(),
+                completed_at=completed_at,
             )
             c = get_by_id(conn, commitment_id)
             assert c is not None
+            xp = calculate_done_xp(c)
+            if xp > 0:
+                insert_xp_event(
+                    conn,
+                    commitment_id=commitment_id,
+                    event_type="done",
+                    xp=xp,
+                    created_at=completed_at,
+                )
             return c
 
     def list_active(self) -> list[Commitment]:
@@ -119,3 +150,33 @@ class CommitmentService:
             for cid in ids:
                 update_status(conn, cid, Status.EXPIRED)
             return len(ids)
+
+    def maybe_award_daily_bonus(self) -> int:
+        """
+        Award +5 XP if accuracy > 0.8 for today's done commitments and not yet awarded.
+        Returns XP awarded (0 or 5).
+        """
+        n = now()
+        today_str = n.strftime("%Y-%m-%d")
+        with self._conn() as conn:
+            if has_daily_bonus_for_date(conn, today_str):
+                return 0
+            done = list_done_for_date(conn, today_str)
+            if not done:
+                return 0
+            accuracy = calculate_accuracy(done)
+            if not should_award_daily_bonus(accuracy):
+                return 0
+            insert_xp_event(
+                conn,
+                commitment_id=None,
+                event_type="daily_bonus",
+                xp=5,
+                created_at=n,
+            )
+            return 5
+
+    def get_total_xp(self) -> int:
+        """Total XP from all events."""
+        with self._conn() as conn:
+            return get_total_xp(conn)

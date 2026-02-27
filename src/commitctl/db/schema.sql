@@ -25,3 +25,11 @@ CREATE TABLE IF NOT EXISTS events (
     created_at TEXT,
     metadata TEXT
 );
+
+CREATE TABLE IF NOT EXISTS xp_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commitment_id INTEGER,
+    event_type TEXT NOT NULL,
+    xp INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
