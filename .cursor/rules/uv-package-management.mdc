@@ -1,0 +1,63 @@
+---
+description: Use uv exclusively for Python package management
+globs: "**/*.py"
+alwaysApply: true
+---
+
+# Package Management with `uv`
+
+Use only `uv` for managing Python dependencies. Never use `pip`, `pip-tools`, or `poetry` directly.
+
+## Managing Dependencies
+
+```bash
+# Add or upgrade dependencies
+uv add <package>
+
+# Remove dependencies
+uv remove <package>
+
+# Reinstall all dependencies from lock file
+uv sync
+```
+
+## Scripts
+
+```bash
+# Run script with proper dependencies
+uv run script.py
+```
+
+## Inline Script Metadata
+
+Edit inline-metadata manually:
+
+```python
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "torch",
+#     "torchvision",
+#     "opencv-python",
+#     "numpy",
+#     "matplotlib",
+#     "Pillow",
+#     "timm",
+# ]
+# ///
+
+print("some python code")
+```
+
+Or via uv CLI:
+
+```bash
+# Add or upgrade script dependencies
+uv add package-name --script script.py
+
+# Remove script dependencies
+uv remove package-name --script script.py
+
+# Reinstall all script dependencies from lock file
+uv sync --script script.py
+```

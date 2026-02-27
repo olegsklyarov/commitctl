@@ -1,0 +1,15 @@
+---
+description: Run quality checks after each iteration and fix any errors
+globs: "**/*.py"
+alwaysApply: true
+---
+
+# Quality Check After Iteration
+
+After each coding iteration (edit, feature, fix):
+
+1. **Run** `make check`
+2. **If errors**:
+   - Run `make fix` to auto-fix (isort, ruff format, ruff)
+   - Run `make mypy` — fix type errors manually if any remain
+   - Re-run `make check` until all pass
